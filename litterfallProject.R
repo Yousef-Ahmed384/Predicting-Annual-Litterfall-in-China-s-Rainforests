@@ -37,7 +37,9 @@ editInData<-function(litterfall){
   litterfall$Reproduction<- as.numeric(litterfall$Reproduction)
   litterfall$ForestType <- as.factor(litterfall$ForestType)
   litterfall$StandOrigin<- as.factor(litterfall$StandOrigin)
-
+  litterfall$MeasurementINT<- as.factor(litterfall$MeasurementINT)
+  litterfall$TrapSize<- as.factor(litterfall$TrapSize)
+  
   # plot(
   #   litterfall[, c("site",
   #     "Latitude", "Longitude", "Altitude",
@@ -70,6 +72,15 @@ editInData<-function(litterfall){
   #drop features that arenot effective
   litterfall$ID<-NULL
   litterfall$Source<-NULL
+  litterfall$DBH<-NULL
+  litterfall$Density<-NULL
+  litterfall$Height<-NULL
+  litterfall$Reproduction<-NULL
+  litterfall$Leaf<-NULL
+  litterfall$Branch<-NULL
+  
+  
+  
   #litterfall$site<-NULL
   
   return (litterfall)
