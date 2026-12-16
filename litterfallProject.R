@@ -44,32 +44,6 @@ editInData<-function(litterfall){
   litterfall$MeasurementINT<- as.factor(litterfall$MeasurementINT)
   litterfall$TrapSize<- as.factor(litterfall$TrapSize)
   
-  # plot(
-  #   litterfall[, c("site",
-  #     "Latitude", "Longitude", "Altitude",
-  #     "MAT", "MAP", "Age", "DBH",
-  #     "Height", "Density", "Total"
-  #   )],
-  #   col = "red"
-  # )
-  
-  # boxplot(
-  #   Total ~ ForestType,
-  #   data = litterfall,
-  #   col = "blue",
-  #   main = "Forest Type vs Total Litterfall",
-  #   xlab = "Forest Type",
-  #   ylab = "Total"
-  # )
-  # boxplot(
-  #   Total ~ StandOrigin,
-  #   data = litterfall,
-  #   col = "red",
-  #   main = "Stand Origin vs Total Litterfall",
-  #   xlab = "Stand Origin",
-  #   ylab = "Total"
-  # )
-  # 
   
   
   #======================================================================
@@ -123,29 +97,19 @@ rmOutliers<-function(litterfall){
   
 }
 
-# handleInconsistData<-function(litterfall){
-#     total <- litterfall$Leaf + litterfall$Branch + litterfall$Reproduction
-#     litterfall <- litterfall[litterfall$Total>= total,]
-#     return(litterfall)
-#   }
 
 preprocessing<-function(litterfall){
   litterfall<-chName(litterfall)
   litterfall<-editInData(litterfall)
   litterfall<-handleNullValues(litterfall)
-  #litterfall<-handleInconsistData(litterfall)
   litterfall<-rmOutliers(litterfall)
-  #sum(duplicated(litterfall))
   litterfall <- unique(litterfall)
-  #print(nrow(litterfall))
   return (litterfall)
   
 }
 
 
 litterfall<-preprocessing(litterfall)
-# print(nrow(litterfall))
-# summary(litterfall)
 
 
 # Print cleaned row count and remaining missing values per column
@@ -180,7 +144,7 @@ pairs(
 # Split data into 70% train and 30% test sets reproducibly
 set.seed(123)
 n <- nrow(litterfall)
-trainIndex <- sample(1:n, size = round(0.70 * n), replace = FALSE)
+trainIndex <- sample(seq_len(n), size = floor(0.70 * n), replace = FALSE)
 
 litterfallTrainDt <- litterfall[trainIndex, ]
 litterfallTestDt  <- litterfall[-trainIndex, ]
@@ -237,3 +201,61 @@ plot(
   main = "Residuals vs Fitted"
 )
 par(mfrow = c(1, 1))
+
+
+
+
+library(e1071)
+
+# Fit SVM regression on the 80% training data
+svmModel <- svm(
+  Total ~ Latitude + Longitude + Altitude + MAT + MAP +
+    Age + ForestType + StandOrigin,
+  data = litterfallTrainDt,
+  type = "eps-regression",
+  kernel = "radial",
+  scale = TRUE
+)
+
+# Predict Total for the held-out 20% test data
+svmPredictions <- predict(
+  svmModel,
+  newdata = litterfallTestDt
+)
+
+# Compare predictions with observed Total values in the test data
+actual <- litterfallTestDt$Total
+predicted <- as.numeric(svmPredictions)
+
+
+
+# Calculate test-set metrics for the SVM
+svmMAE <- mean(abs(actual - predicted))
+svmRMSE <- sqrt(mean((actual - predicted)^2))
+svmR2 <- 1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
+
+
+cat("SVM test MAE:", svmMAE, "\n")
+cat("SVM test RMSE:", svmRMSE, "\n")
+cat("SVM test R-squared:", svmR2, "\n")
+
+# Plot observed values against SVM predictions
+plot(
+  actual, predicted,
+  xlab = "Observed Total",
+  ylab = "SVM-predicted Total",
+  main = "SVM Predictions vs Observed Test Values",
+  pch = 19,
+  col = "steelblue"
+)
+
+# Equal values fall on this line
+abline(a = 0, b = 1, col = "red", lwd = 2)
+legend(
+  "topleft",
+  legend = c("Test observations", "Perfect prediction"),
+  pch = c(19, NA),
+  lty = c(NA, 1),
+  col = c("steelblue", "red"),
+  bty = "n"
+) 
