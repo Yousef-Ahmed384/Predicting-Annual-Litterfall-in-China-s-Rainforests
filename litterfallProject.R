@@ -207,7 +207,7 @@ par(mfrow = c(1, 1))
 
 library(e1071)
 
-# Fit SVM regression on the 80% training data
+# Fit SVM regression on the 70% training data
 svmModel <- svm(
   Total ~ Latitude + Longitude + Altitude + MAT + MAP +
     Age + ForestType + StandOrigin,
@@ -217,7 +217,7 @@ svmModel <- svm(
   scale = TRUE
 )
 
-# Predict Total for the held-out 20% test data
+# Predict Total for the held-out 30% test data
 svmPredictions <- predict(
   svmModel,
   newdata = litterfallTestDt
