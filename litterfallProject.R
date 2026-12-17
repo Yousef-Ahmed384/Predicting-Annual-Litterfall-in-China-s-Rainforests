@@ -1,18 +1,15 @@
-
-
-install.packages("readxl")
+# install.packages("readxl")
 
 library(readxl)
-setwd("C:/Users/LOQ/OneDrive/Desktop/Annual_litterfall_dataSet")
- 
- 
- 
- 
- 
-df<-read_excel("Total annual litterfall SI.xlsx", sheet = "litterfall",na = c("","NA","#VALUE!","NaN"))
-str(df)
+
+# Load dataset interactively and keep a renamed raw copy for comparison
+file_path <- file.choose()
+df <- read_excel(file_path, sheet = "litterfall", na = c("", "NA", "#VALUE!", "NaN"))
 litterfall <- as.data.frame(df)
-nrow(litterfall)
+
+# str(df)
+litterfall <- as.data.frame(df)
+#nrow(litterfall)
 
 chName<- function(litterfall){
 
@@ -35,6 +32,8 @@ chName<- function(litterfall){
 
 }
 
+litterfall_raw <- chName(litterfall)
+
 editInData<-function(litterfall){
 
   str(litterfall)
@@ -42,56 +41,38 @@ editInData<-function(litterfall){
   litterfall$Reproduction<- as.numeric(litterfall$Reproduction)
   litterfall$ForestType <- as.factor(litterfall$ForestType)
   litterfall$StandOrigin<- as.factor(litterfall$StandOrigin)
+  litterfall$MeasurementINT<- as.factor(litterfall$MeasurementINT)
+  litterfall$TrapSize<- as.factor(litterfall$TrapSize)
 
-  # plot(
-  #   litterfall[, c("site",
-  #     "Latitude", "Longitude", "Altitude",
-  #     "MAT", "MAP", "Age", "DBH",
-  #     "Height", "Density", "Total"
-  #   )],
-  #   col = "red"
-  # )
-
-  # boxplot(
-  #   Total ~ ForestType,
-  #   data = litterfall,
-  #   col = "blue",
-  #   main = "Forest Type vs Total Litterfall",
-  #   xlab = "Forest Type",
-  #   ylab = "Total"
-  # )
-  # boxplot(
-  #   Total ~ StandOrigin,
-  #   data = litterfall,
-  #   col = "red",
-  #   main = "Stand Origin vs Total Litterfall",
-  #   xlab = "Stand Origin",
-  #   ylab = "Total"
-  # )
-  #
-
-
+  
+  
   #======================================================================
   #drop features that arenot effective
   litterfall$ID<-NULL
   litterfall$Source<-NULL
-  #litterfall$site<-NULL
+  litterfall$DBH<-NULL
+  litterfall$Density<-NULL
+  litterfall$Height<-NULL
+  litterfall$Reproduction<-NULL
+  litterfall$Leaf<-NULL
+  litterfall$Branch<-NULL
+  litterfall$site<-NULL
+  litterfall$MeasurementINT<-NULL
+  litterfall$TrapSize<-NULL
 
   return (litterfall)
 
 }
 
 handleNullValues<-function(litterfall){
-  nameColumns <- c("Latitude", "Longitude", "Altitude","MAT", "MAP", "Age", "DBH", "Height",
-                    "Density", "Leaf",
-                    "Branch", "Reproduction", "Total"
-  )
-
+  nameColumns <- c("Latitude", "Longitude", "Altitude","MAT", "MAP", "Age","Total")
+  
   for (col in nameColumns) {
     newValue <- median(litterfall[[col]], na.rm = TRUE)
     litterfall[[col]][is.na(litterfall[[col]])] <- newValue
   }
-
+  
+  
   litterfall <- na.omit(litterfall)
   #print(nrow(litterfall))
   #str(litterfall)
@@ -101,11 +82,8 @@ handleNullValues<-function(litterfall){
 }
 
 rmOutliers<-function(litterfall){
-  nameColumns <- c( "Latitude", "Longitude", "Altitude","MAT", "MAP", "Age", "DBH", "Height",
-                    "Density", "Leaf",
-                    "Branch", "Total"
-  )
-
+  nameColumns <- c( "Latitude", "Longitude", "Altitude","MAT", "MAP", "Age", "Total")
+  
   for (col in nameColumns) {
     q1 <- quantile(litterfall[[col]], 0.25)
     q3 <- quantile(litterfall[[col]], 0.75)
@@ -115,55 +93,176 @@ rmOutliers<-function(litterfall){
     litterfall[[col]][litterfall[[col]] < low.bound] <- low.bound
     litterfall[[col]][litterfall[[col]] > high.bound] <- high.bound
   }
-    return (litterfall)
 
-  }
+  return (litterfall)
+  
+}
 
 
 preprocessing<-function(litterfall){
-    litterfall<-chName(litterfall)
-    litterfall<-editInData(litterfall)
-    litterfall<-handleNullValues(litterfall)
-    #litterfall<-handleInconsistData(litterfall)
-    litterfall<-rmOutliers(litterfall)
-    #sum(duplicated(litterfall))
-    litterfall <- unique(litterfall)
-    #print(nrow(litterfall))
-    return (litterfall)
-
-  }
+  litterfall<-chName(litterfall)
+  litterfall<-editInData(litterfall)
+  litterfall<-handleNullValues(litterfall)
+  litterfall<-rmOutliers(litterfall)
+  litterfall <- unique(litterfall)
+  return (litterfall)
+  
+}
 
 
 litterfall<-preprocessing(litterfall)
-print(litterfall)
-View(litterfall)
-print(nrow(litterfall))
-# summary(litterfall)
 
-
-
-# litterfallTrainDt <- rbind(litterfall[1:180,],
-#                  litterfall[241:420, ],
-#                  litterfall[481:660, ],
-#                  litterfall[721:859, ]
+# 
+# # Print cleaned row count and remaining missing values per column
+# cat("Total rows after preprocessing:", nrow(litterfall), "\n")
+# print(colSums(is.na(litterfall)))
+# 
+# # Plot Total before cleaning vs after preprocessing prior to train/test split
+# boxplot(
+#   litterfall_raw$Total, litterfall$Total,
+#   names = c("Before Cleaning", "After Preprocessing"),
+#   main = "Total Litterfall: Before vs After Preprocessing",
+#   ylab = "Total",
+#   col = c("#f8d7da", "#d1e7dd")
 # )
 # 
-# litterfallTestDt <- rbind(
-#   litterfall[181:240, ],
-#   litterfall[421:480, ],
-#   litterfall[661:720, ]
+# 
+# # Inspect overall structure and summary statistics of cleaned data before modeling
+# str(litterfall)
+# print(summary(litterfall))
+# 
+# 
+# 
+# # Plot pairwise relationships across key numeric variables before modeling
+# num_vars <- litterfall[, c("Total", "Latitude", "Longitude", "Altitude", "MAT", "MAP", "Age")]
+# pairs(
+#   num_vars,
+#   main = "Overall Data Overview Before Modeling",
+#   col = "#2b6cb0",
+#   pch = 16,
+#   cex = 0.6
+# )
+# 
+# Split data into 70% train and 30% test sets reproducibly
+set.seed(123)
+n <- nrow(litterfall)
+trainIndex <- sample(seq_len(n), size = floor(0.70 * n), replace = FALSE)
+
+litterfallTrainDt <- litterfall[trainIndex, ]
+litterfallTestDt  <- litterfall[-trainIndex, ]
+
+# 
+# 
+# 
+# # Fit a linear regression model on the training set
+# lm_model <- lm(
+#   Total ~ Latitude + Longitude + Altitude + MAT + MAP + Age + ForestType + StandOrigin,
+#   data = litterfallTrainDt
+# )
+# 
+# 
+# 
+# # Generate predictions on training and test sets
+# train_pred <- predict(lm_model, newdata = litterfallTrainDt)
+# test_pred  <- predict(lm_model, newdata = litterfallTestDt)
+# 
+# 
+# 
+# # Compute R-squared from actual and predicted values
+# calc_R2 <- function(actual, predicted) {
+#   1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
+# }
+# 
+# 
+# 
+# # Evaluate performance metrics and plot test predictions against actuals
+# train_R2  <- calc_R2(litterfallTrainDt$Total, train_pred)
+# adj_R2    <- summary(lm_model)$adj.r.squared
+# test_R2   <- calc_R2(litterfallTestDt$Total, test_pred)
+# test_rmse <- sqrt(mean((litterfallTestDt$Total - test_pred)^2))
+# test_mae  <- mean(abs(litterfallTestDt$Total - test_pred))
+# 
+# cat("Train R2:     ", round(train_R2, 2), "\n")
+# cat("Adj Train R2: ", round(adj_R2, 2), "\n")
+# cat("Test R2:      ", round(test_R2, 2), "\n")
+# cat("Test RMSE:    ", round(test_rmse, 2), "\n")
+# cat("Test MAE:     ", round(test_mae, 2), "\n")
+# 
+# par(mfrow = c(1, 2))
+# plot(
+#   litterfallTestDt$Total, test_pred,
+#   xlab = "Actual Total (Test)",
+#   ylab = "Predicted Total (Test)",
+#   main = "Linear Regression: Actual vs Predicted Total",
+#   col = "blue", pch = 16
+# )
+# abline(0, 1, col = "red", lwd = 2)
+# 
+# plot(
+#   lm_model, which = 1,
+#   main = "Residuals vs Fitted"
+# )
+# par(mfrow = c(1, 1))
+# 
+# 
+# 
+# 
+# library(e1071)
+# 
+# # Fit SVM regression on the 70% training data
+# svmModel <- svm(
+#   Total ~ Latitude + Longitude + Altitude + MAT + MAP +
+#     Age + ForestType + StandOrigin,
+#   data = litterfallTrainDt,
+#   type = "eps-regression",
+#   kernel = "radial",
+#   scale = TRUE
+# )
+# 
+# # Predict Total for the held-out 30% test data
+# svmPredictions <- predict(
+#   svmModel,
+#   newdata = litterfallTestDt
+# )
+# 
+# # Compare predictions with observed Total values in the test data
+# actual <- litterfallTestDt$Total
+# predicted <- as.numeric(svmPredictions)
+# 
+# 
+# 
+# # Calculate test-set metrics for the SVM
+# svmMAE <- mean(abs(actual - predicted))
+# svmRMSE <- sqrt(mean((actual - predicted)^2))
+# svmR2 <- 1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
+# 
+# 
+# cat("SVM test MAE:", svmMAE, "\n")
+# cat("SVM test RMSE:", svmRMSE, "\n")
+# cat("SVM test R-squared:", svmR2, "\n")
+# 
+# # Plot observed values against SVM predictions
+# plot(
+#   actual, predicted,
+#   xlab = "Observed Total",
+#   ylab = "SVM-predicted Total",
+#   main = "SVM Predictions vs Observed Test Values",
+#   pch = 19,
+#   col = "steelblue"
+# )
+# 
+# # Equal values fall on this line
+# abline(a = 0, b = 1, col = "red", lwd = 2)
+# legend(
+#   "topleft",
+#   legend = c("Test observations", "Perfect prediction"),
+#   pch = c(19, NA),
+#   lty = c(NA, 1),
+#   col = c("steelblue", "red"),
+#   bty = "n"
+# 
 # )
 
-############################ Another way to divide the data #######################
-
-set.seed(123) # To fix the Random of The chosen rows every run
-
-indx <- sample(1:nrow(litterfall),0.7*nrow(litterfall))
-
-###################################################################################
-
-# summary(litterfallTrainDt)
-# summary(litterfallTestDt)
 
 ######################## Decision Tree 🌳 #######################################
 
@@ -173,41 +272,26 @@ install.packages("rpart.plot")
 library(rpart)
 library(rpart.plot)
 
-###################################################
+#######################################################################
 
-# install.packages("writexl")  
-# library(writexl)
-# 
-# write_xlsx(
-#   litterfall,
-#   "C:/Users/LOQ/OneDrive/Desktop/litterfall_preprocessed.xlsx"
-# )
-# 
-# write_xlsx(
-#   litterfallTrainDt,
-#   "C:/Users/LOQ/OneDrive/Desktop/litterfallTrainDt.xlsx"
-# )
+#DT_trainData <- litterfall
+
+#DT_trainData<- DT_trainData[,!(names(DT_trainData)%in%c("TrapSize","MeasurementINT"))]
 
 #######################################################################
 
-DT_trainData <- litterfall
+train<-litterfallTrainDt
 
-DT_trainData<- DT_trainData[,!(names(DT_trainData)%in%c("site","Leaf","Branch","Reproduction","TrapSize","MeasurementINT","DBH","Height"))]
-
-#######################################################################
-
-train<-DT_trainData[indx,]
-
-test<-DT_trainData[-indx,]
+test<-litterfallTestDt
 
 ##################################################
 
 fit <- rpart(Total ~ ., data = train, method = "anova",
-                   control = rpart.control(cp = 0.0001,       
-                                           minsplit = 15,   
-                                           minbucket = 7,  
-                                           maxdepth = 7,    
-                                           xval = 10))
+             control = rpart.control(cp = 0.0001,       
+                                     minsplit = 15,   
+                                     minbucket = 7,  
+                                     maxdepth = 7,    
+                                     xval = 10))
 
 summary(fit)
 
@@ -236,3 +320,4 @@ mae  <- mean(abs(obs - pred))
 r2   <- 1 - sum((obs - pred)^2) / sum((obs - mean(obs))^2)
 
 round(c(RMSE = rmse, MAE = mae, R2 = r2), 3)
+
