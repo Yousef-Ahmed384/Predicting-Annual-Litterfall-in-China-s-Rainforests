@@ -112,36 +112,36 @@ preprocessing<-function(litterfall){
 
 litterfall<-preprocessing(litterfall)
 
-# 
-# # Print cleaned row count and remaining missing values per column
-# cat("Total rows after preprocessing:", nrow(litterfall), "\n")
-# print(colSums(is.na(litterfall)))
-# 
-# # Plot Total before cleaning vs after preprocessing prior to train/test split
-# boxplot(
-#   litterfall_raw$Total, litterfall$Total,
-#   names = c("Before Cleaning", "After Preprocessing"),
-#   main = "Total Litterfall: Before vs After Preprocessing",
-#   ylab = "Total",
-#   col = c("#f8d7da", "#d1e7dd")
-# )
-# 
-# 
-# # Inspect overall structure and summary statistics of cleaned data before modeling
-# str(litterfall)
-# print(summary(litterfall))
-# 
-# 
-# 
-# # Plot pairwise relationships across key numeric variables before modeling
-# num_vars <- litterfall[, c("Total", "Latitude", "Longitude", "Altitude", "MAT", "MAP", "Age")]
-# pairs(
-#   num_vars,
-#   main = "Overall Data Overview Before Modeling",
-#   col = "#2b6cb0",
-#   pch = 16,
-#   cex = 0.6
-# )
+#
+# Print cleaned row count and remaining missing values per column
+cat("Total rows after preprocessing:", nrow(litterfall), "\n")
+print(colSums(is.na(litterfall)))
+
+# Plot Total before cleaning vs after preprocessing prior to train/test split
+boxplot(
+  litterfall_raw$Total, litterfall$Total,
+  names = c("Before Cleaning", "After Preprocessing"),
+  main = "Total Litterfall: Before vs After Preprocessing",
+  ylab = "Total",
+  col = c("#f8d7da", "#d1e7dd")
+)
+
+
+# Inspect overall structure and summary statistics of cleaned data before modeling
+str(litterfall)
+print(summary(litterfall))
+
+
+
+# Plot pairwise relationships across key numeric variables before modeling
+num_vars <- litterfall[, c("Total", "Latitude", "Longitude", "Altitude", "MAT", "MAP", "Age")]
+pairs(
+  num_vars,
+  main = "Overall Data Overview Before Modeling",
+  col = "#2b6cb0",
+  pch = 16,
+  cex = 0.6
+)
 # 
 # Split data into 70% train and 30% test sets reproducibly
 set.seed(123)
@@ -151,117 +151,117 @@ trainIndex <- sample(seq_len(n), size = floor(0.70 * n), replace = FALSE)
 litterfallTrainDt <- litterfall[trainIndex, ]
 litterfallTestDt  <- litterfall[-trainIndex, ]
 
-# 
-# 
-# 
-# # Fit a linear regression model on the training set
-# lm_model <- lm(
-#   Total ~ Latitude + Longitude + Altitude + MAT + MAP + Age + ForestType + StandOrigin,
-#   data = litterfallTrainDt
-# )
-# 
-# 
-# 
-# # Generate predictions on training and test sets
-# train_pred <- predict(lm_model, newdata = litterfallTrainDt)
-# test_pred  <- predict(lm_model, newdata = litterfallTestDt)
-# 
-# 
-# 
-# # Compute R-squared from actual and predicted values
-# calc_R2 <- function(actual, predicted) {
-#   1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
-# }
-# 
-# 
-# 
-# # Evaluate performance metrics and plot test predictions against actuals
-# train_R2  <- calc_R2(litterfallTrainDt$Total, train_pred)
-# adj_R2    <- summary(lm_model)$adj.r.squared
-# test_R2   <- calc_R2(litterfallTestDt$Total, test_pred)
-# test_rmse <- sqrt(mean((litterfallTestDt$Total - test_pred)^2))
-# test_mae  <- mean(abs(litterfallTestDt$Total - test_pred))
-# 
-# cat("Train R2:     ", round(train_R2, 2), "\n")
-# cat("Adj Train R2: ", round(adj_R2, 2), "\n")
-# cat("Test R2:      ", round(test_R2, 2), "\n")
-# cat("Test RMSE:    ", round(test_rmse, 2), "\n")
-# cat("Test MAE:     ", round(test_mae, 2), "\n")
-# 
-# par(mfrow = c(1, 2))
-# plot(
-#   litterfallTestDt$Total, test_pred,
-#   xlab = "Actual Total (Test)",
-#   ylab = "Predicted Total (Test)",
-#   main = "Linear Regression: Actual vs Predicted Total",
-#   col = "blue", pch = 16
-# )
-# abline(0, 1, col = "red", lwd = 2)
-# 
-# plot(
-#   lm_model, which = 1,
-#   main = "Residuals vs Fitted"
-# )
-# par(mfrow = c(1, 1))
-# 
-# 
-# 
-# 
-# library(e1071)
-# 
-# # Fit SVM regression on the 70% training data
-# svmModel <- svm(
-#   Total ~ Latitude + Longitude + Altitude + MAT + MAP +
-#     Age + ForestType + StandOrigin,
-#   data = litterfallTrainDt,
-#   type = "eps-regression",
-#   kernel = "radial",
-#   scale = TRUE
-# )
-# 
-# # Predict Total for the held-out 30% test data
-# svmPredictions <- predict(
-#   svmModel,
-#   newdata = litterfallTestDt
-# )
-# 
-# # Compare predictions with observed Total values in the test data
-# actual <- litterfallTestDt$Total
-# predicted <- as.numeric(svmPredictions)
-# 
-# 
-# 
-# # Calculate test-set metrics for the SVM
-# svmMAE <- mean(abs(actual - predicted))
-# svmRMSE <- sqrt(mean((actual - predicted)^2))
-# svmR2 <- 1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
-# 
-# 
-# cat("SVM test MAE:", svmMAE, "\n")
-# cat("SVM test RMSE:", svmRMSE, "\n")
-# cat("SVM test R-squared:", svmR2, "\n")
-# 
-# # Plot observed values against SVM predictions
-# plot(
-#   actual, predicted,
-#   xlab = "Observed Total",
-#   ylab = "SVM-predicted Total",
-#   main = "SVM Predictions vs Observed Test Values",
-#   pch = 19,
-#   col = "steelblue"
-# )
-# 
-# # Equal values fall on this line
-# abline(a = 0, b = 1, col = "red", lwd = 2)
-# legend(
-#   "topleft",
-#   legend = c("Test observations", "Perfect prediction"),
-#   pch = c(19, NA),
-#   lty = c(NA, 1),
-#   col = c("steelblue", "red"),
-#   bty = "n"
-# 
-# )
+
+#------------------ LINEAR REGRESSION ------------------#
+
+# Fit a linear regression model on the training set
+lm_model <- lm(
+  Total ~ Latitude + Longitude + Altitude + MAT + MAP + Age + ForestType + StandOrigin,
+  data = litterfallTrainDt
+)
+
+
+
+# Generate predictions on training and test sets
+train_pred <- predict(lm_model, newdata = litterfallTrainDt)
+test_pred  <- predict(lm_model, newdata = litterfallTestDt)
+
+
+
+# Compute R-squared from actual and predicted values
+calc_R2 <- function(actual, predicted) {
+  1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
+}
+
+
+
+# Evaluate performance metrics and plot test predictions against actuals
+train_R2  <- calc_R2(litterfallTrainDt$Total, train_pred)
+adj_R2    <- summary(lm_model)$adj.r.squared
+test_R2   <- calc_R2(litterfallTestDt$Total, test_pred)
+test_rmse <- sqrt(mean((litterfallTestDt$Total - test_pred)^2))
+test_mae  <- mean(abs(litterfallTestDt$Total - test_pred))
+
+cat("Train R2:     ", round(train_R2, 2), "\n")
+cat("Adj Train R2: ", round(adj_R2, 2), "\n")
+cat("Test R2:      ", round(test_R2, 2), "\n")
+cat("Test RMSE:    ", round(test_rmse, 2), "\n")
+cat("Test MAE:     ", round(test_mae, 2), "\n")
+
+par(mfrow = c(1, 2))
+plot(
+  litterfallTestDt$Total, test_pred,
+  xlab = "Actual Total (Test)",
+  ylab = "Predicted Total (Test)",
+  main = "Linear Regression: Actual vs Predicted Total",
+  col = "blue", pch = 16
+)
+abline(0, 1, col = "red", lwd = 2)
+
+plot(
+  lm_model, which = 1,
+  main = "Residuals vs Fitted"
+)
+par(mfrow = c(1, 1))
+
+
+#------------------ SVM ------------------#
+
+library(e1071)
+
+# Fit SVM regression on the 70% training data
+svmModel <- svm(
+  Total ~ Latitude + Longitude + Altitude + MAT + MAP +
+    Age + ForestType + StandOrigin,
+  data = litterfallTrainDt,
+  type = "eps-regression",
+  kernel = "radial",
+  scale = TRUE
+)
+
+# Predict Total for the held-out 30% test data
+svmPredictions <- predict(
+  svmModel,
+  newdata = litterfallTestDt
+)
+
+# Compare predictions with observed Total values in the test data
+actual <- litterfallTestDt$Total
+predicted <- as.numeric(svmPredictions)
+
+
+
+# Calculate test-set metrics for the SVM
+svmMAE <- mean(abs(actual - predicted))
+svmRMSE <- sqrt(mean((actual - predicted)^2))
+svmR2 <- 1 - sum((actual - predicted)^2) / sum((actual - mean(actual))^2)
+
+
+cat("SVM test MAE:", svmMAE, "\n")
+cat("SVM test RMSE:", svmRMSE, "\n")
+cat("SVM test R-squared:", svmR2, "\n")
+
+# Plot observed values against SVM predictions
+plot(
+  actual, predicted,
+  xlab = "Observed Total",
+  ylab = "SVM-predicted Total",
+  main = "SVM Predictions vs Observed Test Values",
+  pch = 19,
+  col = "steelblue"
+)
+
+# Equal values fall on this line
+abline(a = 0, b = 1, col = "red", lwd = 2)
+legend(
+  "topleft",
+  legend = c("Test observations", "Perfect prediction"),
+  pch = c(19, NA),
+  lty = c(NA, 1),
+  col = c("steelblue", "red"),
+  bty = "n"
+
+)
 
 
 ######################## Decision Tree 🌳 #######################################
