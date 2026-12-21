@@ -12,7 +12,7 @@ litterfall <- as.data.frame(df)
 #nrow(litterfall)
 
 chName<- function(litterfall){
-
+  
   names(litterfall)[names(litterfall) == "Reproduction and Others(Mg per ha per yr)"] <- "Reproduction"
   names(litterfall)[names(litterfall) == "Altitude(m)"] <- "Altitude"
   names(litterfall)[names(litterfall) == "MAP(mm)"] <- "MAP"
@@ -27,15 +27,15 @@ chName<- function(litterfall){
   names(litterfall)[names(litterfall) == "Measurement interval"] <- "MeasurementINT"
   names(litterfall)[names(litterfall) == "Trap size(mm)"] <- "TrapSize"
   names(litterfall)[names(litterfall) == "Stand origin"] <- "StandOrigin"
-
+  
   return (litterfall)
-
+  
 }
 
 litterfall_raw <- chName(litterfall)
 
 editInData<-function(litterfall){
-
+  
   str(litterfall)
   #convert the data types
   litterfall$Reproduction<- as.numeric(litterfall$Reproduction)
@@ -43,7 +43,7 @@ editInData<-function(litterfall){
   litterfall$StandOrigin<- as.factor(litterfall$StandOrigin)
   litterfall$MeasurementINT<- as.factor(litterfall$MeasurementINT)
   litterfall$TrapSize<- as.factor(litterfall$TrapSize)
-
+  
   
   
   #======================================================================
@@ -59,9 +59,9 @@ editInData<-function(litterfall){
   litterfall$site<-NULL
   litterfall$MeasurementINT<-NULL
   litterfall$TrapSize<-NULL
-
+  
   return (litterfall)
-
+  
 }
 
 handleNullValues<-function(litterfall){
@@ -77,7 +77,7 @@ handleNullValues<-function(litterfall){
   #print(nrow(litterfall))
   #str(litterfall)
   #summary(litterfall)
-
+  
   return(litterfall)
 }
 
@@ -93,7 +93,7 @@ rmOutliers<-function(litterfall){
     litterfall[[col]][litterfall[[col]] < low.bound] <- low.bound
     litterfall[[col]][litterfall[[col]] > high.bound] <- high.bound
   }
-
+  
   return (litterfall)
   
 }
@@ -260,7 +260,7 @@ legend(
   lty = c(NA, 1),
   col = c("steelblue", "red"),
   bty = "n"
-
+  
 )
 
 
@@ -321,3 +321,52 @@ r2   <- 1 - sum((obs - pred)^2) / sum((obs - mean(obs))^2)
 
 round(c(RMSE = rmse, MAE = mae, R2 = r2), 3)
 
+#---------------------- Random Forest 🎄 ----------------------------------------
+
+#install random forest pack and library 
+
+install.packages("randomForest")
+library(randomForest)  # installed yaaay!
+
+# Train Random forest model
+
+set.seed(123)
+
+rfModel <- randomForest(Total ~ ., data = litterfallTrainDt,
+                        ntree = 500, 
+                        mtry = 3, 
+                        importance = TRUE)
+
+print(rfModel)
+plot(rfModel)
+
+# Make predictioins 
+
+predictedRF <- predict(rfModel, newdata = litterfallTestDt)
+
+actualRF  <- litterfallTestDt$Total
+
+# Model Evaluation 
+
+# RMSE
+rmse_Rf <- sqrt(mean((actualRF - predictedRF)^2))
+
+# MAE
+mae_Rf  <- mean(abs(actualRF - predictedRF))
+
+# R-squared
+r2_Rf   <- 1 - sum((actualRF - predictedRF)^2) / sum((actualRF - mean(actualRF))^2)
+
+# Display Evaluation Metrics
+c(RMSE = rmse_Rf, MAE = mae_Rf, R2 = r2_Rf)
+
+# Actual VS Predicted plot
+
+plot(actualRF, predictedRF)
+abline(0, 1, col = "red")
+
+# Feature Importance plot and graph
+
+importance(rfModel)
+
+varImpPlot(rfModel)
