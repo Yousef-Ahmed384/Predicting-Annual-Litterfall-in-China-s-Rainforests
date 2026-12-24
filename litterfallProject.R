@@ -3,12 +3,12 @@
 library(readxl)
 
 # Load dataset interactively and keep a renamed raw copy for comparison
-file_path <- file.choose()
+file_path <- "Total annual litterfall SI.xlsx"
 df <- read_excel(file_path, sheet = "litterfall", na = c("", "NA", "#VALUE!", "NaN"))
 litterfall <- as.data.frame(df)
 
 # str(df)
-litterfall <- as.data.frame(df)
+#litterfall <- as.data.frame(df)
 #nrow(litterfall)
 
 chName<- function(litterfall){
@@ -142,7 +142,7 @@ pairs(
   pch = 16,
   cex = 0.6
 )
-# 
+
 # Split data into 70% train and 30% test sets reproducibly
 set.seed(123)
 n <- nrow(litterfall)
@@ -262,6 +262,45 @@ legend(
   bty = "n"
   
 )
+
+########### LASSO REGRESSION ########### 
+install.packages("glmnet")
+library(glmnet)
+
+allData <- rbind(litterfallTrainDt, litterfallTestDt)
+
+lassoX <- model.matrix(
+  ~ Latitude + Longitude + Altitude + MAT + MAP +
+    Age + ForestType + StandOrigin,
+  data = allData
+)[, -1, drop = FALSE]
+
+nTrain <- nrow(litterfallTrainDt)
+lassoTrainX <- lassoX[seq_len(nTrain), , drop = FALSE]
+lassoTestX <- lassoX[(nTrain + 1):nrow(lassoX), , drop = FALSE]
+
+set.seed(123)
+lassoModel <- cv.glmnet(
+  x = lassoTrainX,
+  y = litterfallTrainDt$Total,
+  alpha = 1
+)
+
+lassoPredictions <- as.numeric(
+  predict(lassoModel, newx = lassoTestX, s = "lambda.min")
+)
+
+
+actual <- litterfallTestDt$Total
+
+lassoMAE <- mean(abs(actual - lassoPredictions))
+lassoRMSE <- sqrt(mean((actual - lassoPredictions)^2))
+lassoR2 <- 1 - sum((actual - lassoPredictions)^2) /
+  sum((actual - mean(actual))^2)
+
+cat("Lasso test MAE:", lassoMAE, "\n")
+cat("Lasso test RMSE:", lassoRMSE, "\n")
+cat("Lasso test R-squared:", lassoR2, "\n")
 
 
 ######################## Decision Tree 🌳 #######################################
